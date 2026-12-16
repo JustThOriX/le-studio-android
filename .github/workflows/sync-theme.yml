@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL "https://le-studio-lgk2jf-preview.freebuff.site/_sync/android-src.tar.gz" -o /tmp/src.tar.gz
+          curl -fsSL "https://le-studio-lgk2jf.freebuff.site/_sync/android-src.tar.gz" -o /tmp/src.tar.gz
           echo "32696e136fb3810d9cb431802b1fa83803a1f794dedb1b2e6ae336fd1c87acf8  /tmp/src.tar.gz" | sha256sum -c -
           tar -xzf /tmp/src.tar.gz -C .
           rm -f .github/workflows/sync-theme.yml
