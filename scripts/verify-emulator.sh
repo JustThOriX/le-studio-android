@@ -120,9 +120,29 @@ fi
 echo "OK: coque Jarvis et site en ligne détectés"
 
 echo "=== Ouverture du retour d'une carte refusée"
-coords="$(find_center "$OUT/ui-accueil.xml" '^(Ajouter un retour|Modifier le retour)$')" || fail "bouton de retour introuvable"
+DIM="$(adb shell wm size | tr -d '\r' | awk '/Physical size/ {print $3}')"
+W="${DIM%x*}"; H="${DIM#*x}"
+[ -n "$W" ] || W=1080
+[ -n "$H" ] || H=2400
+coords=""
+for _ in 1 2 3 4 5 6 7 8; do
+  coords="$(find_center "$OUT/ui-accueil.xml" '^(Ajouter un retour|Modifier le retour)$')" || coords=""
+  [ -n "$coords" ] && break
+  echo "Défilement du flux pour atteindre le bouton de retour..."
+  adb shell input swipe "$((W / 2))" "$((H * 78 / 100))" "$((W / 2))" "$((H * 28 / 100))" 450
+  sleep 1
+  ui="$(dump_ui)"
+  printf '%s' "$ui" > "$OUT/ui-accueil.xml"
+done
+if [ -z "$coords" ]; then
+  print_texts "$OUT/ui-accueil.xml" > "$OUT/textes-accueil.txt" || true
+  head -100 "$OUT/textes-accueil.txt"
+  adb exec-out screencap -p > "$OUT/01b-accueil-bas.png" || true
+  fail "bouton de retour introuvable après défilement"
+fi
 set -- $coords
 echo "Appui sur le bouton de retour : $1,$2"
+adb exec-out screencap -p > "$OUT/01b-accueil-avant-appui.png" || true
 adb shell input tap "$1" "$2"
 
 modal_ready=0
@@ -152,7 +172,7 @@ if [ -z "$zone" ]; then
   label="$(find_center "$OUT/ui-modale.xml" "Ton retour pour l'agent")" || label=""
   if [ -n "$label" ]; then
     set -- $label
-    zone="$1 $(( $2 + 90 ))"
+    zone="$1 $(( $2 + 115 ))"
   fi
 fi
 if [ -z "$zone" ]; then
