@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#04080B</color>
+    <color name="ink_2">#070D11</color>
+    <color name="web_bg">#070B0E</color>
+    <color name="ivory">#EFE9DC</color>
+    <color name="ivory_soft">#C9CDC7</color>
+    <color name="muted">#8B989C</color>
+    <color name="gold">#D7AE6B</color>
+    <color name="gold_bright">#F0CC8E</color>
+    <color name="cyan">#72D7E4</color>
+    <color name="icon_bg">#0B1318</color>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Le Studio</string>
+    <string name="greeting">Bonjour, Boss</string>
+    <string name="status_connecting">Connexion…</string>
+    <string name="status_online">En ligne</string>
+    <string name="status_offline">Hors ligne</string>
+    <string name="overlay_connecting_title">Ouverture du poste de pilotage</string>
+    <string name="overlay_connecting_text">Connexion au Studio en cours.</string>
+    <string name="overlay_offline_title">Connexion au Studio interrompue</string>
+    <string name="overlay_offline_text">Le poste de pilotage n’arrive pas à joindre le site. Vérifiez la connexion : la reconnexion est automatique toutes les 12 secondes.</string>
+    <string name="retry">Réessayer maintenant</string>
+    <string name="refresh_desc">Actualiser le contenu</string>
+    <string name="reactor_desc">Le Studio</string>
+</resources>
