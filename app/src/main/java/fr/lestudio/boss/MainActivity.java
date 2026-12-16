@@ -4,6 +4,7 @@ import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -17,6 +18,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
 import android.webkit.SslErrorHandler;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -58,6 +60,8 @@ public class MainActivity extends Activity {
     private static final long PROBE_INTERVAL_MS = 20000L;
     private static final int PROBE_TIMEOUT_MS = 7000;
 
+    private static final int REQUEST_FILE_CHOOSER = 4201;
+
     private static final int COLOR_ONLINE = Color.parseColor("#38BDF8");
     private static final int COLOR_OFFLINE = Color.parseColor("#FF5C7A");
     private static final int COLOR_CONNECTING = Color.parseColor("#7DD3FC");
@@ -79,6 +83,7 @@ public class MainActivity extends Activity {
     private Handler mainHandler;
     private ExecutorService probeExecutor;
     private ObjectAnimator refreshAnimator;
+    private ValueCallback<Uri[]> filePathCallback;
 
     private SiteState state = SiteState.CONNECTING;
     private boolean resumed;
@@ -172,7 +177,8 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        // Les champs d'envoi d'images du site ouvrent la galerie / les fichiers via des URI content://.
+        settings.setAllowContentAccess(true);
         settings.setGeolocationEnabled(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
@@ -182,7 +188,7 @@ public class MainActivity extends Activity {
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.setWebViewClient(new StudioWebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new StudioChromeClient());
     }
 
     private void setupActions() {
@@ -390,6 +396,63 @@ public class MainActivity extends Activity {
         }
     }
 
+    private final class StudioChromeClient extends WebChromeClient {
+
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (destroyed || callback == null) return false;
+            if (filePathCallback != null) {
+                filePathCallback.onReceiveValue(null);
+                filePathCallback = null;
+            }
+            filePathCallback = callback;
+
+            // Ouvre le sélecteur système (galerie ou fichiers) pour les images du Studio.
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("image/*");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            }
+            try {
+                startActivityForResult(Intent.createChooser(intent, "Choisir une image"), REQUEST_FILE_CHOOSER);
+                return true;
+            } catch (ActivityNotFoundException exception) {
+                filePathCallback = null;
+                callback.onReceiveValue(null);
+                Log.w(TAG, "Aucun sélecteur d'images disponible sur l'appareil.");
+                return false;
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_FILE_CHOOSER) {
+            super.onActivityResult(requestCode, resultCode, data);
+            return;
+        }
+        ValueCallback<Uri[]> callback = filePathCallback;
+        filePathCallback = null;
+        if (callback == null) return;
+
+        Uri[] results = null;
+        if (resultCode == RESULT_OK && data != null) {
+            ClipData clipData = data.getClipData();
+            if (clipData != null && clipData.getItemCount() > 0) {
+                int count = Math.min(clipData.getItemCount(), 6);
+                results = new Uri[count];
+                for (int i = 0; i < count; i += 1) {
+                    results[i] = clipData.getItemAt(i).getUri();
+                }
+            } else if (data.getData() != null) {
+                results = new Uri[] { data.getData() };
+            }
+        }
+        callback.onReceiveValue(results);
+    }
+
     private final class StudioWebViewClient extends WebViewClient {
 
         @Override
@@ -482,6 +545,10 @@ public class MainActivity extends Activity {
             probeExecutor.shutdownNow();
         }
         stopRefreshSpin();
+        if (filePathCallback != null) {
+            filePathCallback.onReceiveValue(null);
+            filePathCallback = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
