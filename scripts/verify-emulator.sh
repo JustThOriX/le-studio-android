@@ -111,6 +111,13 @@ echo "=== Installation de l'APK"
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 adb install -r "$APK" || fail "installation de l'APK impossible"
 
+echo "=== Réglages de stabilité de l'émulateur"
+# Masque les dialogues système (ANR) et réduit les animations pour un émulateur chargé.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global window_animation_scale 0 || true
+adb shell settings put global transition_animation_scale 0 || true
+adb shell settings put global animator_duration_scale 0 || true
+
 echo "=== Lancement de l'application"
 adb shell am force-stop "$PKG" || true
 adb shell logcat -c || true
@@ -118,18 +125,30 @@ adb shell am start -W -n "$PKG/.MainActivity" > "$OUT/demarrage.txt" 2>&1 || { c
 cat "$OUT/demarrage.txt"
 
 echo "=== Attente de la coque et du site en ligne"
-deadline=$((SECONDS + 120))
+deadline=$((SECONDS + 150))
 ui=""
 ready=0
 while [ "$SECONDS" -lt "$deadline" ]; do
   ui="$(dump_ui)"
+  if printf '%s' "$ui" | grep -Eqi "isn.t responding|Close app|Wait"; then
+    # Une alerte de lenteur de l'émulateur masque l'application : appuyer sur « Wait ».
+    printf '%s' "$ui" > "$OUT/ui-systeme.xml"
+    coords="$(find_center "$OUT/ui-systeme.xml" '^Wait$')" || coords=""
+    if [ -n "$coords" ]; then
+      set -- $coords
+      echo "Alerte système de l'émulateur fermée ($1,$2)"
+      adb shell input tap "$1" "$2"
+    fi
+    sleep 3
+    continue
+  fi
   if printf '%s' "$ui" | grep -q 'Bonjour, Boss' \
      && printf '%s' "$ui" | grep -q 'En ligne' \
      && printf '%s' "$ui" | grep -Eq 'Ajouter un retour|Modifier le retour|La copie|Arbre cristallin|Miniatures|Map voxel|Refusé|En cours'; then
     ready=1
     break
   fi
-  sleep 3
+  sleep 4
 done
 printf '%s' "$ui" > "$OUT/ui-accueil.xml"
 print_texts "$OUT/ui-accueil.xml" > "$OUT/textes-accueil.txt" || true
