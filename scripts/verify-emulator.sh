@@ -71,6 +71,29 @@ print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 }
 
+find_edittext() {
+  # Affiche le centre du premier champ de saisie visible.
+  python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(1)
+for node in root.iter('node'):
+    if node.attrib.get('class') != 'android.widget.EditText':
+        continue
+    match = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds', ''))
+    if not match:
+        continue
+    x1, y1, x2, y2 = map(int, match.groups())
+    if x2 <= x1 or y2 <= y1:
+        continue
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+    sys.exit(0)
+sys.exit(1)
+PY
+}
+
 keyboard_shown() {
   adb shell dumpsys input_method 2>/dev/null | grep -Eq 'mInputShown=true|mIsInputViewShown=true|mShowRequested=true'
 }
@@ -166,10 +189,13 @@ fi
 echo "OK: fenêtre de retour ouverte"
 
 echo "=== Appui dans le champ de commentaire et ouverture du clavier"
-zone="$(find_center "$OUT/ui-modale.xml" 'Explique en quelques mots|retour-commentaire')" || zone=""
+zone="$(find_edittext "$OUT/ui-modale.xml")" || zone=""
 if [ -z "$zone" ]; then
-  # Repli : le champ est dans la partie basse de la fenêtre, sous le libellé « Ton retour pour l'agent ».
-  label="$(find_center "$OUT/ui-modale.xml" "Ton retour pour l'agent")" || label=""
+  zone="$(find_center "$OUT/ui-modale.xml" 'Explique en quelques mots|retour-commentaire')" || zone=""
+fi
+if [ -z "$zone" ]; then
+  # Repli : le champ est dans la partie basse de la fenêtre, sous le libellé « Ton retour pour l’agent ».
+  label="$(find_center "$OUT/ui-modale.xml" "Ton retour pour l.agent")" || label=""
   if [ -n "$label" ]; then
     set -- $label
     zone="$1 $(( $2 + 115 ))"
@@ -214,7 +240,9 @@ fi
 echo "=== Fermeture de la fenêtre sans enregistrer"
 adb shell input keyevent KEYCODE_BACK
 sleep 1
-cancel="$(find_center "$OUT/ui-clavier.xml" '^Annuler$')" || cancel=""
+ui="$(dump_ui)"
+printf '%s' "$ui" > "$OUT/ui-apres-clavier.xml"
+cancel="$(find_center "$OUT/ui-apres-clavier.xml" '^Annuler$')" || cancel=""
 if [ -n "$cancel" ]; then
   set -- $cancel
   adb shell input tap "$1" "$2"
