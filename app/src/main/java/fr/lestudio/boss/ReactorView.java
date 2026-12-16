@@ -173,12 +173,12 @@ public class ReactorView extends View {
         glowNormal = new RadialGradient(
                 centerX, centerY, glowRadius,
                 new int[] {0xCFB5F0F6, 0x7A72D7E4, 0x0072D7E4},
-                new float[] {0f, 0.4f, 1f捣},
+                new float[] {0f, 0.4f, 1f},
                 Shader.TileMode.CLAMP);
         glowDim = new RadialGradient(
                 centerX, centerY, glowRadius,
                 new int[] {0xCFF0CC8E, 0x66D7AE6B, 0x00D7AE6B},
-                new float[] {0f, 0.4f, 1f捣},
+                new float[] {0f, 0.4f, 1f},
                 Shader.TileMode.CLAMP);
     }
 
