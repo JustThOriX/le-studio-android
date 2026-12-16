@@ -1,0 +1,64 @@
+name: Publier l'APK sur la release
+
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Récupérer les polices du Studio
+        shell: bash
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -fsSL "https://le-studio-lgk2jf.freebuff.site/fonts/rajdhani-semibold.ttf" -o app/src/main/res/font/rajdhani_semibold.ttf
+          curl -fsSL "https://le-studio-lgk2jf.freebuff.site/fonts/share-tech-mono.ttf" -o app/src/main/res/font/share_tech_mono.ttf
+          echo "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da  app/src/main/res/font/rajdhani_semibold.ttf" | sha256sum -c -
+          echo "9ceab1f87414829af259c0f537573ae03ef7dd3147c0b27a36a1a0beb6732677  app/src/main/res/font/share_tech_mono.ttf" | sha256sum -c -
+
+      - name: Installer Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Préparer le SDK Android
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Construire l'APK de release signé
+        run: gradle :app:assembleRelease --no-daemon --stacktrace --console=plain
+
+      - name: Vérifier la signature et l'identité de l'APK
+        run: |
+          APK=app/build/outputs/apk/release/Le-Studio-Android.apk
+          test -f "$APK"
+          ls -lh "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK" | grep -E "^package:|^application-label:|^sdkVersion:|^targetSdkVersion:|^uses-permission:"
+          sha256sum "$APK"
+
+      - name: Envoyer l'APK sur la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" app/build/outputs/apk/release/Le-Studio-Android.apk \
+            --repo "${{ github.repository }}" --clobber
+          gh release view "${{ github.event.release.tag_name }}" --repo "${{ github.repository }}"
