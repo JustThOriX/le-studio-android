@@ -58,9 +58,9 @@ public class MainActivity extends Activity {
     private static final long PROBE_INTERVAL_MS = 20000L;
     private static final int PROBE_TIMEOUT_MS = 7000;
 
-    private static final int COLOR_ONLINE = Color.parseColor("#83E0C2");
-    private static final int COLOR_OFFLINE = Color.parseColor("#E4A277");
-    private static final int COLOR_CONNECTING = Color.parseColor("#D7AE6B");
+    private static final int COLOR_ONLINE = Color.parseColor("#38BDF8");
+    private static final int COLOR_OFFLINE = Color.parseColor("#FF5C7A");
+    private static final int COLOR_CONNECTING = Color.parseColor("#7DD3FC");
 
     private enum SiteState { CONNECTING, ONLINE, OFFLINE }
 
@@ -158,7 +158,7 @@ public class MainActivity extends Activity {
     }
 
     private void setupWebView() {
-        webView.setBackgroundColor(Color.parseColor("#070B0E"));
+        webView.setBackgroundColor(Color.parseColor("#04070D"));
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);

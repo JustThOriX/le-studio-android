@@ -17,7 +17,7 @@ L'APK ne doit être reconstruit et réinstallé que si la **coque Android elle-m
 
 ## Ce que fait l'application
 
-- **Habillage Jarvis natif** : fond noir pétrole (`#04080B`), disque lumineux animé dessiné par `ReactorView` (anneaux cyan et laiton en rotation lente, cœur qui respire), salutation « Bonjour, Boss » en police serif, heure (`HH:mm`, format 24 h), pastille d'état **Connexion… / En ligne / Hors ligne** et bouton **Actualiser**.
+- **Habillage Jarvis natif** : fond noir profond (`#04070D`), disque lumineux animé dessiné par `ReactorView` (anneaux bleu cyan `#38BDF8` et cyan `#22D3EE` en rotation lente, cœur qui respire, rouge froid hors ligne), salutation « Bonjour, Boss » en Rajdhani, heure et libellés en Share Tech Mono, pastille d'état **Connexion… / En ligne / Hors ligne** et bouton **Actualiser** bleu cyan.
 - **Poste de pilotage au centre** : la `WebView` occupe tout l'espace sous le bandeau et charge le site en ligne. Elle reste pleinement utilisable : cartes, filtres, compteurs, modales de refus, détail, `/ajouter`.
 - **Clavier du téléphone** : la fenêtre passe en `adjustResize` et applique l'espace du clavier (insets IME). Quand le Boss touche le champ « Ton retour pour l'agent », le clavier s'ouvre, la fenêtre de refus reste visible au-dessus du clavier et le champ peut défiler normalement.
 - **Hors ligne** : si le site ne répond plus, l'écran « Connexion au Studio interrompue » apparaît avec le bouton **Réessayer maintenant**. La reconnexion est retentée automatiquement toutes les 12 secondes ; quand le site répond, il est rechargé automatiquement. Une vérification de fond est aussi faite toutes les 20 secondes quand le site est affiché.
@@ -133,11 +133,12 @@ android/
       └─ res/
          ├─ layout/activity_main.xml         bandeau Jarvis, WebView, voile Connexion/Hors ligne
          ├─ values/ + values-v31/            thème sombre, textes, couleurs, écran de démarrage
+         ├─ font/                             Rajdhani SemiBold et Share Tech Mono embarquées
          ├─ drawable/                        fonds, pastille, bouton, icône Actualiser, icône adaptative
          └─ mipmap-anydpi*/                   icônes de lancement (adaptative et vectorielle de repli)
 ```
 
-La coque utilise les polices système Android (serif pour « Bonjour, Boss », sans-serif pour le reste), afin de garder l'APK léger et sans fichier de police à embarquer.
+La coque embarque les polices Rajdhani SemiBold (« Bonjour, Boss », titres des voiles) et Share Tech Mono (heure, état, bouton), avec Familjen Grotesk remplacée par la police sans-serif système pour le texte courant. Les deux fichiers TTF ajoutent environ 425 Ko à l'APK. Comme pour l'application Windows, le dépôt GitHub ne versionne pas ces fichiers binaires : le workflow les télécharge depuis le site du Studio (`/fonts/rajdhani-semibold.ttf` et `/fonts/share-tech-mono.ttf`) et vérifie leur empreinte SHA-256 avant chaque construction. Dans le projet local, ils sont déjà présents dans `app/src/main/res/font/`.
 
 ## Détails techniques utiles
 

@@ -14,14 +14,16 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 
 /**
- * Disque lumineux du bandeau Jarvis : anneaux cyan et laiton en rotation lente,
+ * Disque lumineux du bandeau Jarvis : anneaux bleu cyan en rotation lente,
  * cœur lumineux qui respire. Dessiné à la main pour rester léger et net à toutes les tailles.
  */
 public class ReactorView extends View {
 
-    private static final int GOLD = Color.parseColor("#D7AE6B");
-    private static final int CYAN = Color.parseColor("#72D7E4");
-    private static final int IVORY = Color.parseColor("#EFE9DC");
+    private static final int BLUE = Color.parseColor("#38BDF8");
+    private static final int CYAN = Color.parseColor("#22D3EE");
+    private static final int IVORY = Color.parseColor("#E8F4FF");
+    private static final int OFFLINE = Color.parseColor("#FF5C7A");
+    private static final int OFFLINE_BRIGHT = Color.parseColor("#FFC2CC");
 
     private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -44,8 +46,8 @@ public class ReactorView extends View {
     private float centerY;
     private float minStroke;
     private DashPathEffect cyanDash;
-    private DashPathEffect goldDots;
-    private DashPathEffect goldArc;
+    private DashPathEffect blueDots;
+    private DashPathEffect blueArc;
     private DashPathEffect cyanDots;
     private RadialGradient glowNormal;
     private RadialGradient glowDim;
@@ -72,7 +74,7 @@ public class ReactorView extends View {
         setWillNotDraw(false);
     }
 
-    /** Mode hors ligne : cœur et halo passent du cyan au laiton, légèrement atténués. */
+    /** Mode hors ligne : cœur et halo passent du bleu cyan au rouge froid, légèrement atténués. */
     public void setDimmed(boolean dimmed) {
         if (this.dimmed != dimmed) {
             this.dimmed = dimmed;
@@ -165,21 +167,20 @@ public class ReactorView extends View {
         minStroke = 0.75f * density;
 
         cyanDash = new DashPathEffect(new float[] {70f * unit, 24f * unit}, 0f);
-        goldDots = new DashPathEffect(new float[] {2f * unit, 7f * unit}, 0f);
-        goldArc = new DashPathEffect(new float[] {34f * unit, 20f * unit, 6f * unit, 20f * unit}, 0f);
+        blueDots = new DashPathEffect(new float[] {2f * unit, 7f * unit}, 0f);
+        blueArc = new DashPathEffect(new float[] {34f * unit, 20f * unit, 6f * unit, 20f * unit}, 0f);
         cyanDots = new DashPathEffect(new float[] {3f * unit, 6f * unit}, 0f);
 
         float glowRadius = 28f * unit;
-        float[] glowStops = new float[] {0.0f, 0.4f, 1.0f};
         glowNormal = new RadialGradient(
                 centerX, centerY, glowRadius,
-                new int[] {0xCFB5F0F6, 0x7A72D7E4, 0x0072D7E4},
-                glowStops,
+                new int[] {0xCFE0F7FF, 0x7A38BDF8, 0x0038BDF8},
+                new float[] {0f, 0.4f, 1f},
                 Shader.TileMode.CLAMP);
         glowDim = new RadialGradient(
                 centerX, centerY, glowRadius,
-                new int[] {0xCFF0CC8E, 0x66D7AE6B, 0x00D7AE6B},
-                glowStops,
+                new int[] {0xCFFFC2CC, 0x66FF5C7A, 0x00FF5C7A},
+                new float[] {0f, 0.4f, 1f},
                 Shader.TileMode.CLAMP);
     }
 
@@ -195,13 +196,13 @@ public class ReactorView extends View {
         linePaint.setShader(null);
         linePaint.setPathEffect(null);
 
-        // Anneau extérieur laiton.
-        linePaint.setColor(GOLD);
+        // Anneau extérieur bleu profond.
+        linePaint.setColor(BLUE);
         linePaint.setAlpha((int) (140 * brightness));
         linePaint.setStrokeWidth(Math.max(1f * k, minStroke * 0.85f));
         canvas.drawCircle(centerX, centerY, 45f * k, linePaint);
 
-        // Couronne cyan et points laiton en rotation lente.
+        // Couronne cyan et points bleu profond en rotation lente.
         canvas.save();
         canvas.rotate(rotation, centerX, centerY);
         linePaint.setColor(CYAN);
@@ -209,20 +210,20 @@ public class ReactorView extends View {
         linePaint.setStrokeWidth(Math.max(1.4f * k, minStroke));
         linePaint.setPathEffect(cyanDash);
         canvas.drawCircle(centerX, centerY, 40f * k, linePaint);
-        linePaint.setColor(GOLD);
+        linePaint.setColor(BLUE);
         linePaint.setAlpha((int) (205 * brightness));
         linePaint.setStrokeWidth(Math.max(1f * k, minStroke * 0.85f));
-        linePaint.setPathEffect(goldDots);
+        linePaint.setPathEffect(blueDots);
         canvas.drawCircle(centerX, centerY, 36f * k, linePaint);
         canvas.restore();
 
-        // Couronne laiton et points cyan en rotation inverse.
+        // Couronne bleu cyan et points cyan en rotation inverse.
         canvas.save();
         canvas.rotate(reverseRotation, centerX, centerY);
-        linePaint.setColor(GOLD);
+        linePaint.setColor(BLUE);
         linePaint.setAlpha((int) (235 * brightness));
         linePaint.setStrokeWidth(Math.max(1.5f * k, minStroke));
-        linePaint.setPathEffect(goldArc);
+        linePaint.setPathEffect(blueArc);
         canvas.drawCircle(centerX, centerY, 30f * k, linePaint);
         linePaint.setColor(CYAN);
         linePaint.setAlpha((int) (185 * brightness));
@@ -247,10 +248,10 @@ public class ReactorView extends View {
             canvas.drawCircle(centerX, centerY, 28f * k, fillPaint);
             fillPaint.setShader(null);
         }
-        fillPaint.setColor(dimmed ? GOLD : CYAN);
+        fillPaint.setColor(dimmed ? OFFLINE : CYAN);
         fillPaint.setAlpha(dimmed ? (int) (160 * pulseFactor) : (int) (235 * pulseFactor));
         canvas.drawCircle(centerX, centerY, 6.5f * k, fillPaint);
-        fillPaint.setColor(dimmed ? 0xFFF6E7C8 : 0xFFEAFBFF);
+        fillPaint.setColor(dimmed ? OFFLINE_BRIGHT : 0xFFF0F9FF);
         fillPaint.setAlpha(255);
         canvas.drawCircle(centerX, centerY, 3.1f * k, fillPaint);
     }
